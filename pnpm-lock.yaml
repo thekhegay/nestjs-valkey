@@ -212,8 +212,8 @@ importers:
         specifier: ^4.10.2
         version: 4.11.0
       ioredis:
-        specifier: 6.1.0
-        version: 6.1.0(supports-color@7.2.0)
+        specifier: 6.1.1
+        version: 6.1.1(supports-color@7.2.0)
       ioredis5:
         specifier: npm:ioredis@^5.11.1
         version: ioredis@5.11.1(supports-color@7.2.0)
@@ -1206,8 +1206,8 @@ packages:
     resolution: {integrity: sha512-ehuGcf94bQXhfagULNXrJdfnWO38v070jxSx/qE87Kjzmu2fU7ro5EFAb+OPituLqgfyuQaym5DlrNydW2sJ9A==}
     engines: {node: '>=12.22.0'}
 
-  ioredis@6.1.0:
-    resolution: {integrity: sha512-0ooWUoxEiWEcCA0FFBsmCnYHnjiFgWPQwA144NxpQzLIVkW20JUjAoKtMg+7spFn+6OAI68XwpcLcGKW5xe4UA==}
+  ioredis@6.1.1:
+    resolution: {integrity: sha512-aLLXoW/hhTysX3B2DFhVRZSaJ2J58xWDh7Z96Eyvph8sYQI7TBTzQ2emR7dqdHO+2+JpfVJut5zaXHYFJQRhVQ==}
     engines: {node: '>=20.0.0'}
 
   iovalkey@0.4.0:
@@ -1332,6 +1332,7 @@ packages:
   marked-terminal@7.3.0:
     resolution: {integrity: sha512-t4rBvPsHc57uE/2nJOLmMbZCQ4tgAccAED3ngXQqW6g+TxA488JzJ+FK3lQkzBQOI1mRV/r/Kq+1ZlJ4D0owQw==}
     engines: {node: '>=16.0.0'}
+    deprecated: Contains a bug, please upgrade to 7.3.1
     peerDependencies:
       marked: '>=1 <16'
 
@@ -2562,7 +2563,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  ioredis@6.1.0(supports-color@7.2.0):
+  ioredis@6.1.1(supports-color@7.2.0):
     dependencies:
       '@ioredis/commands': 2.4.0
       debug: 4.4.3(supports-color@7.2.0)
