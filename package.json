@@ -93,8 +93,8 @@
   },
   "peerDependencies": {
     "@nestjs/common": "^11.0.0 || ^12.0.0",
-    "@nestjs/idempotency": ">=0.0.2 <0.1.0",
-    "@nestjs/locks": ">=0.0.3 <0.1.0",
+    "@nestjs/idempotency": ">=0.0.2 <0.1.0 || ^1.0.0",
+    "@nestjs/locks": ">=0.0.3 <0.1.0 || ^1.0.0",
     "@valkey/valkey-glide": "^2.0.1"
   },
   "peerDependenciesMeta": {

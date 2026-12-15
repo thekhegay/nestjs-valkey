@@ -58,8 +58,8 @@ All three peers are optional for that reason.
 ESM-only with `.d.ts`, like the official packages, and the same Node floor
 (`engines`). CommonJS Nest 11 applications load it through `require()` of ES
 modules; `test/consumers` proves that on every Node in the CI matrix. Peers:
-`@nestjs/common` ^11 || ^12 and the two official packages within their 0.0.x
-line; `ioredis` is not a peer at all, the runner is structural.
+`@nestjs/common` ^11 || ^12 and the two official packages on their 0.0.x
+line or ^1; `ioredis` is not a peer at all, the runner is structural.
 
 ## Commits, pull requests and releases
 
