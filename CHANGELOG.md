@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.1](https://github.com/thekhegay/nestjs-valkey/compare/v0.1.0...v0.1.1) (2026-12-15)
+
+### Bug Fixes
+
+* **deps:** accept @nestjs/locks and @nestjs/idempotency 1.0 ([fc3d0c0](https://github.com/thekhegay/nestjs-valkey/commit/fc3d0c096a76ca28ba9703ae546e4e0f50e8f23b))
+
 ## 0.1.0 (2026-10-30)
 
 ### Features
