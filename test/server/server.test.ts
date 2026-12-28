@@ -299,24 +299,32 @@ describe(
       }
     });
 
-    it('under OOM with no script cached, renews and releases through ioredis, and through glide before Valkey 9.2', async () => {
-      const version = /valkey_version:(\d+)\.(\d+)/.exec(await server.info('server'));
-      const [major, minor] = version ? version.slice(1).map(Number) : [7, 2];
-      const refusesLoad = major! > 9 || (major === 9 && minor! >= 2);
+    it('under OOM with no script cached, still renews, releases, extends and completes', async () => {
+      const response = { status: 200, headers: {}, body: 'x'.repeat(1_000) };
       for (const [name, runner] of await runnersFor()) {
-        const locks = new ValkeyLockStore(runner, { prefix: `cold:${randomUUID()}:`, startupCheck: false });
+        const options = { prefix: `cold:${randomUUID()}:`, startupCheck: false } as const;
+        const locks = new ValkeyLockStore(runner, options);
+        const idem = new ValkeyIdempotencyStore(runner, options);
         expect((await locks.acquire('held', 'a', 60_000)).acquired).toBe(true);
+        for (const key of ['small', 'large', 'dropped']) {
+          expect(await idem.acquire(key, 'a', 'fp', 60_000)).toEqual({ state: 'acquired' });
+        }
         const used = Number(/used_memory:(\d+)/.exec(await server.info('memory'))![1]);
         await server.config('SET', 'maxmemory', String(Math.floor(used / 2)));
-        try {
+        const cold = async (call: () => Promise<boolean>) => {
           await server.script('FLUSH');
-          if (name === 'glide' && refusesLoad) {
-            await expect(locks.renew('held', 'a', 60_000)).rejects.toThrow(/OOM/);
-            await expect(locks.release('held', 'a')).rejects.toThrow(/OOM/);
-          } else {
-            expect(await locks.renew('held', 'a', 60_000), name).toBe(true);
-            expect(await locks.release('held', 'a'), name).toBe(true);
-          }
+          expect(await call(), name).toBe(true);
+        };
+        try {
+          await cold(() => locks.renew('held', 'a', 60_000));
+          await cold(() => locks.release('held', 'a'));
+          await cold(() => idem.extend('small', 'a', 60_000));
+          await cold(() => idem.complete('small', 'a', response, 60_000));
+          // Large enough for glideRunner() to send it as a command.
+          await cold(() => idem.complete('large', 'a', { ...response, body: 'x'.repeat(70 * 1024) }, 60_000));
+          await cold(() => idem.release('dropped', 'a'));
+          await server.script('FLUSH');
+          await expect(locks.acquire('new', 'a', 60_000), name).rejects.toThrow(/OOM/);
         } finally {
           await server.config('SET', 'maxmemory', '0');
         }

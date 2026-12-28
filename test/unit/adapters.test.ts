@@ -67,6 +67,31 @@ describe('glideRunner()', () => {
     });
   });
 
+  it('sends the source with EVAL when the server is out of memory and refuses to load the script', async () => {
+    const oom = new Error("OOM: command not allowed when used memory > 'maxmemory'.");
+    for (const Client of [GlideClient, GlideClusterClient]) {
+      const customCommand = vi.fn(async () => 'from EVAL');
+      const failingWith = (failure: unknown) =>
+        glideRunner(
+          Object.assign(Object.create(Client.prototype), {
+            invokeScript: async () => Promise.reject(failure),
+            invokeScriptWithRoute: async () => Promise.reject(failure),
+            customCommand,
+          }),
+        );
+      await expect(failingWith(oom).run(script, ['k'], ['a', '1'])).resolves.toBe('from EVAL');
+      expect(customCommand).toHaveBeenCalledExactlyOnceWith(['EVAL', script.source, '1', 'k', 'a', '1'], {
+        decoder: Decoder.String,
+      });
+
+      customCommand.mockClear();
+      const timeout = new Error('Request timed out');
+      await expect(failingWith(timeout).run(script, ['k'], ['a'])).rejects.toBe(timeout);
+      await expect(failingWith(oom).run(script, [], [])).rejects.toBe(oom);
+      expect(customCommand).not.toHaveBeenCalled();
+    }
+  });
+
   describe('a call with 64 KiB of arguments or more', () => {
     const large = ['o', 'x'.repeat(64 * 1024 - 2), '1'];
     const clients = (customCommand: (...args: unknown[]) => Promise<unknown>) => {
