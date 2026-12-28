@@ -33,7 +33,8 @@ interface CustomCommand {
  * strings, whatever `defaultDecoder` the application's client has. A call whose arguments come to
  * 64 Ki UTF-16 units or more (a large `complete()`) goes as EVALSHA through `customCommand`
  * instead, routed by its keys the same way, and through `invokeScript` on NOSCRIPT: glide before
- * 2.6 is slow to pass large script arguments to its core. The runner never closes the client.
+ * 2.6 is slow to pass large script arguments to its core. A call refused with OOM is sent once
+ * more, as EVAL: Valkey 9.2 refuses to load a script then. The runner never closes the client.
  *
  * Give the stores a client that reads from the primary (`readFrom: 'primary'`, the default). One
  * that reads from replicas marks every connection read-only, and after a planned failover sends
@@ -67,9 +68,34 @@ export function glideRunner(client: BaseClient): ScriptRunner {
       if (keys.length > 0 && args.reduce((sum, arg) => sum + arg.length, 0) >= LARGE_ARGUMENTS) {
         return evalsha(client, script, native, keys, args);
       }
-      return client.invokeScript(native, { keys: [...keys], args: [...args], decoder: Decoder.String });
+      return invoke(client, script, native, keys, args);
     },
   };
+}
+
+/**
+ * `invokeScript`, and EVAL when the server is out of memory. From 9.2 Valkey refuses SCRIPT LOAD
+ * then, which is how glide sends a script the server has not cached, so `renew()`, `release()`,
+ * `extend()` and `complete()` would fail there although they may run; EVAL is not refused.
+ * Sending a script again is safe after OOM alone: one that raises it does so before its first write.
+ */
+async function invoke(
+  client: BaseClient,
+  script: ValkeyScript,
+  native: Script,
+  keys: readonly string[],
+  args: readonly string[],
+): Promise<unknown> {
+  try {
+    return await client.invokeScript(native, {
+      keys: [...keys],
+      args: [...args],
+      decoder: Decoder.String,
+    });
+  } catch (error) {
+    if (keys.length === 0 || !(error instanceof Error) || !/\bOOM\b/.test(error.message)) throw error;
+    return command(client, ['EVAL', script.source, String(keys.length), ...keys, ...args]);
+  }
 }
 
 /**
@@ -86,12 +112,13 @@ async function evalsha(
   args: readonly string[],
 ): Promise<unknown> {
   try {
-    return await (client as BaseClient & CustomCommand).customCommand(
-      ['EVALSHA', script.sha1, String(keys.length), ...keys, ...args],
-      { decoder: Decoder.String },
-    );
+    return await command(client, ['EVALSHA', script.sha1, String(keys.length), ...keys, ...args]);
   } catch (error) {
     if (!(error instanceof Error) || !/\bNoScriptError\b|\bNOSCRIPT\b/.test(error.message)) throw error;
-    return client.invokeScript(native, { keys: [...keys], args: [...args], decoder: Decoder.String });
+    return invoke(client, script, native, keys, args);
   }
+}
+
+function command(client: BaseClient, args: string[]): Promise<unknown> {
+  return (client as BaseClient & CustomCommand).customCommand(args, { decoder: Decoder.String });
 }
