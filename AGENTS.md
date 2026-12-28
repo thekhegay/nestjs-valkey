@@ -80,4 +80,4 @@ line or ^1; `ioredis` is not a peer at all, the runner is structural.
   15 minutes, and when the version is there it tags the published commit and
   creates the GitHub release; run it by hand to skip the wait. Until then
   Release PR refuses to cut the next one. For a rejected version, revert its
-  release commit first. Never bump the version or edit CHANGELOG.md by hand.
+  release commit first (`chore: revert vX.Y.Z`). Never bump the version or edit CHANGELOG.md by hand.
