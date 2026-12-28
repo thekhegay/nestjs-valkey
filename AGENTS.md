@@ -74,7 +74,10 @@ line or ^1; `ioredis` is not a peer at all, the runner is structural.
   It writes the CHANGELOG section with conventional-changelog and opens
   `chore(release): vX.Y.Z` with labels. CI on the release branch refuses a
   changelog that misses a commit merged after the cut (run Release PR again);
-  merging it runs `release.yml`, which checks that once more, stages the
-  version on npm with provenance (`npm stage publish`), and tags it. The
-  version goes live once the maintainer approves the staged version with 2FA.
-  Never bump the version or edit CHANGELOG.md by hand.
+  merging it runs `release.yml`, which checks that once more and stages the
+  version on npm with provenance (`npm stage publish`). The version goes live
+  once the maintainer approves it with 2FA. `release-finish.yml` asks npm every
+  15 minutes, and when the version is there it tags the published commit and
+  creates the GitHub release; run it by hand to skip the wait. Until then
+  Release PR refuses to cut the next one. For a rejected version, revert its
+  release commit first. Never bump the version or edit CHANGELOG.md by hand.
