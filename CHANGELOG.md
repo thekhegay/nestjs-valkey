@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.2](https://github.com/thekhegay/nestjs-valkey/compare/v0.1.1...v0.1.2) (2026-12-28)
+
+### Bug Fixes
+
+* **glide:** run scripts valkey 9.2 refuses to load when out of memory ([ce621bf](https://github.com/thekhegay/nestjs-valkey/commit/ce621bfe18569c0a0ed8480b8919a25b889555c4))
+
 ## [0.1.1](https://github.com/thekhegay/nestjs-valkey/compare/v0.1.0...v0.1.1) (2026-12-15)
 
 ### Bug Fixes
