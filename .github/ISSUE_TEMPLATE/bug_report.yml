@@ -51,7 +51,7 @@ body:
     attributes:
       label: Server
       description: Valkey or Redis, and its version.
-      placeholder: 'Valkey 9.1'
+      placeholder: 'Valkey 9.2'
     validations:
       required: true
 

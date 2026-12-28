@@ -299,6 +299,30 @@ describe(
       }
     });
 
+    it('under OOM with no script cached, renews and releases through ioredis, and through glide before Valkey 9.2', async () => {
+      const version = /valkey_version:(\d+)\.(\d+)/.exec(await server.info('server'));
+      const [major, minor] = version ? version.slice(1).map(Number) : [7, 2];
+      const refusesLoad = major! > 9 || (major === 9 && minor! >= 2);
+      for (const [name, runner] of await runnersFor()) {
+        const locks = new ValkeyLockStore(runner, { prefix: `cold:${randomUUID()}:`, startupCheck: false });
+        expect((await locks.acquire('held', 'a', 60_000)).acquired).toBe(true);
+        const used = Number(/used_memory:(\d+)/.exec(await server.info('memory'))![1]);
+        await server.config('SET', 'maxmemory', String(Math.floor(used / 2)));
+        try {
+          await server.script('FLUSH');
+          if (name === 'glide' && refusesLoad) {
+            await expect(locks.renew('held', 'a', 60_000)).rejects.toThrow(/OOM/);
+            await expect(locks.release('held', 'a')).rejects.toThrow(/OOM/);
+          } else {
+            expect(await locks.renew('held', 'a', 60_000), name).toBe(true);
+            expect(await locks.release('held', 'a'), name).toBe(true);
+          }
+        } finally {
+          await server.config('SET', 'maxmemory', '0');
+        }
+      }
+    });
+
     describe('a server that accepts connections and never answers', () => {
       let silent: Server;
       const sockets: Socket[] = [];

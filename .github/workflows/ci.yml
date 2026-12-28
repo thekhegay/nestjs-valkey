@@ -64,6 +64,8 @@ jobs:
             redis: '7.0'
           - valkey: '9.1'
             redis: '8'
+          - valkey: '9.2'
+            redis: '8'
     env:
       VALKEY_IMAGE: valkey/valkey:${{ matrix.valkey }}-alpine
       REDIS_IMAGE: redis:${{ matrix.redis }}-alpine
