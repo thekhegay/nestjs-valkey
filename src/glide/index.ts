@@ -11,10 +11,11 @@ const PRIMARY = { type: 'primarySlotId', id: 0 } as const;
 
 /**
  * Arguments of at least this many UTF-16 units in all (a large `complete()`) go as EVALSHA through
- * `customCommand`. glide 2.x writes an `invokeScript` call's arguments through its socket to the
- * core, which takes seconds for a response of a few MiB, grows faster than the response, and holds
- * up every other call on the client meanwhile, a lock's renewal included; `requestTimeout` starts
- * only once the core has read it all. A command's arguments go to the core by reference instead.
+ * `customCommand`. glide before 2.6 writes an `invokeScript` call's arguments through its socket to
+ * the core, which takes seconds for a response of a few MiB, grows faster than the response, and
+ * holds up every other call on the client meanwhile, a lock's renewal included; `requestTimeout`
+ * starts only once the core has read it all. A command's arguments go to the core by reference
+ * instead, and so do a script's from 2.6.
  */
 const LARGE_ARGUMENTS = 64 * 1024;
 
@@ -31,8 +32,8 @@ interface CustomCommand {
  * in a cluster it goes to the primary that serves slot 0. Every call decodes the reply as
  * strings, whatever `defaultDecoder` the application's client has. A call whose arguments come to
  * 64 Ki UTF-16 units or more (a large `complete()`) goes as EVALSHA through `customCommand`
- * instead, routed by its keys the same way, and through `invokeScript` on NOSCRIPT: glide 2.x is
- * slow to pass large script arguments to its core. The runner never closes the client.
+ * instead, routed by its keys the same way, and through `invokeScript` on NOSCRIPT: glide before
+ * 2.6 is slow to pass large script arguments to its core. The runner never closes the client.
  *
  * Give the stores a client that reads from the primary (`readFrom: 'primary'`, the default). One
  * that reads from replicas marks every connection read-only, and after a planned failover sends
