@@ -95,12 +95,16 @@ describe(
       if (work) await rm(work, { recursive: true, force: true });
     });
 
-    async function install(fixture: string): Promise<string> {
-      const dir = join(work, fixture);
+    async function install(
+      fixture: string,
+      name = fixture,
+      dependencies: Record<string, string> = {},
+    ): Promise<string> {
+      const dir = join(work, name);
       await cp(join(fixtures, fixture), dir, { recursive: true });
       await cp(join(fixtures, 'app.ts'), join(dir, 'src/main.ts'));
       const manifest = JSON.parse(await readFile(join(dir, 'package.json'), 'utf8'));
-      manifest.dependencies['nestjs-valkey'] = `file:${tarball}`;
+      Object.assign(manifest.dependencies, dependencies, { 'nestjs-valkey': `file:${tarball}` });
       await writeFile(join(dir, 'package.json'), JSON.stringify(manifest, null, 2));
       // No lockfile, so whatever the ranges resolve to today; none of it needs an install script.
       await run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--loglevel=error'], {
@@ -196,6 +200,24 @@ describe(
           });
         }
       }
+    });
+
+    // The fixtures take the official packages' 1.x line; the peer ranges reach down to these two.
+    describe('a Nest 11 CommonJS application on the lowest official packages the peers allow', () => {
+      let dir: string;
+      beforeAll(async () => {
+        dir = await install('nest11-cjs', 'nest11-cjs-floor', {
+          '@nestjs/idempotency': '0.0.2',
+          '@nestjs/locks': '0.0.3',
+        });
+        await run(join(dir, 'node_modules/.bin/tsc'), ['-p', 'tsconfig.json'], { cwd: dir });
+      });
+
+      const node = nodes.at(-1)!;
+      it(`starts in production and serves locks and an idempotent route on Node ${node.label}`, async () => {
+        const { result, stdout } = await start(dir, node.path, 'glide', true);
+        expectWorking(result, stdout, '11', node.label);
+      });
     });
 
     describe('a Nest 12 ESM application (TypeScript 6.0, NodeNext)', () => {
