@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { checkDuration, checkKey, checkPrefix, hashTag } from '../../src/internal/keys.js';
 import { HARD_KEYS, hashedPart, keySlot } from '../support/slot.js';
@@ -8,8 +8,8 @@ const braces = fc.string({
 });
 
 describe('hashTag()', () => {
-  it('is injective, on strings full of braces and percent signs', () => {
-    fc.assert(
+  it('is injective, on strings full of braces and percent signs', async () => {
+    await fc.assert(
       fc.property(braces, braces, (a, b) => {
         if (a !== b) expect(hashTag(a)).not.toBe(hashTag(b));
       }),
@@ -17,16 +17,16 @@ describe('hashTag()', () => {
     );
   });
 
-  it('is injective on arbitrary Unicode', () => {
-    fc.assert(
+  it('is injective on arbitrary Unicode', async () => {
+    await fc.assert(
       fc.property(fc.string({ unit: 'grapheme' }), fc.string({ unit: 'grapheme' }), (a, b) => {
         if (a !== b) expect(hashTag(a)).not.toBe(hashTag(b));
       }),
     );
   });
 
-  it('never contains a brace and is never empty', () => {
-    fc.assert(
+  it('never contains a brace and is never empty', async () => {
+    await fc.assert(
       fc.property(braces, (key) => {
         const tag = hashTag(key);
         expect(tag).not.toMatch(/[{}]/);
@@ -35,8 +35,8 @@ describe('hashTag()', () => {
     );
   });
 
-  it('makes the tag the whole hashed part of a lock key and its fence, so both share a slot', () => {
-    fc.assert(
+  it('makes the tag the whole hashed part of a lock key and its fence, so both share a slot', async () => {
+    await fc.assert(
       fc.property(braces, fc.constantFrom('locks:', 'coordinator:locks:', ''), (key, prefix) => {
         const lock = `${prefix}{${hashTag(key)}}`;
         const tag = Buffer.from(hashTag(key));
