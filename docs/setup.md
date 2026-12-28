@@ -12,6 +12,8 @@ Tools that load CommonJS need the same. Jest as Nest's starter sets it up (ts-je
 }
 ```
 
+Jest does not find `valkey.module.ts` behind the README's `./valkey.module.js` either: a CommonJS application drops that `.js`.
+
 TypeScript resolves the imports with `module` set to `nodenext` (TypeScript 5.8 or later) or `commonjs`; `node16` refuses them with TS1479.
 
 ## Options
