@@ -36,7 +36,7 @@ import type { GlideClusterClient } from '@valkey/valkey-glide';
 import { glideRunner } from 'nestjs-valkey/glide';
 import { valkeyIdempotencyStore } from 'nestjs-valkey/idempotency';
 import { valkeyLockStore } from 'nestjs-valkey/locks';
-import { VALKEY, ValkeyModule } from './valkey.module';
+import { VALKEY, ValkeyModule } from './valkey.module.js';
 
 @Module({
   imports: [ValkeyModule, LocksModule.forRoot(), IdempotencyModule.forRoot()],
